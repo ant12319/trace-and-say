@@ -23,22 +23,12 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Navigation & Category Switcher -->
+    <!-- Top Navigation & Controls -->
     <header class="top-bar">
-      <div class="mode-tabs" role="tablist" aria-label="Tracing categories">
-        <button id="tab-shapes" class="mode-tab active" role="tab" aria-selected="true" data-mode="shapes">
-          <span class="tab-emoji" aria-hidden="true">⭐</span>
-          <span>Shapes</span>
-        </button>
-        <button id="tab-upper" class="mode-tab" role="tab" aria-selected="false" data-mode="upper">
-          <span class="tab-emoji" aria-hidden="true">🅰️</span>
-          <span>A–Z</span>
-        </button>
-        <button id="tab-lower" class="mode-tab" role="tab" aria-selected="false" data-mode="lower">
-          <span class="tab-emoji" aria-hidden="true">🔤</span>
-          <span>a–z</span>
-        </button>
-      </div>
+      <button id="btn-shuffle" class="shuffle-btn" aria-label="Show a random shape, letter, or number" title="Surprise me!">
+        <span aria-hidden="true">🎲</span>
+        <span>Surprise!</span>
+      </button>
 
       <div class="top-actions">
         <button id="btn-lang-toggle" class="lang-btn" aria-label="Switch language mode" title="Language: English + Spanish">EN+ES</button>

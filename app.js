@@ -33,7 +33,6 @@
   const iconSoundOff = document.getElementById('icon-sound-off');
 
   // App State
-  let mode = 'shapes'; // 'shapes' | 'upper' | 'lower'
   let langMode = 'both'; // 'both' (EN+ES) | 'en' | 'es'
   try {
     const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
@@ -41,6 +40,20 @@
       langMode = savedLang;
     }
   } catch (_) {}
+
+  function buildShuffledDeck(avoidFirstId) {
+    const arr = (window.TRACE_ALL_ITEMS || []).slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    if (avoidFirstId && arr.length > 1 && arr[0].id === avoidFirstId) {
+      [arr[0], arr[arr.length - 1]] = [arr[arr.length - 1], arr[0]];
+    }
+    return arr;
+  }
+
+  let deck = buildShuffledDeck();
   let itemIndex = 0;
   let activeColor = '#FF595E';
   let rainbowHue = 0;
@@ -77,13 +90,8 @@
     } catch (_) {}
   }
 
-  function currentList() {
-    return window.TRACE_DATA[mode] || [];
-  }
-
   function currentItem() {
-    const list = currentList();
-    return list[itemIndex % list.length];
+    return deck[itemIndex % deck.length];
   }
 
   // Convert normalized 0..100 coordinates into canvas CSS pixels
@@ -170,8 +178,8 @@
     const item = currentItem();
     if (!item) return;
 
-    // 1. Subtle paper horizontal guide lines for letters
-    if (mode !== 'shapes') {
+    // 1. Subtle paper horizontal guide lines for letters & numbers
+    if (item.kind !== 'shape') {
       ctx.save();
       ctx.strokeStyle = 'rgba(204, 184, 155, 0.28)';
       ctx.lineWidth = 1.5;
@@ -193,7 +201,7 @@
     ctx.scale(scale, scale);
 
     // Soft silhouette fill for shapes
-    if (mode === 'shapes' && item.fillColor) {
+    if (item.kind === 'shape' && item.fillColor) {
       ctx.fillStyle = item.fillColor;
       item.strokes.forEach((d) => {
         const p2d = new Path2D(d);
@@ -465,7 +473,7 @@
   function updateWordDisplay(item) {
     if (!item) return;
     wordEmojiEl.textContent = item.emoji || item.glyph;
-    if (mode === 'shapes') {
+    if (item.kind === 'shape') {
       if (langMode === 'both') {
         wordTitleEl.textContent = `${item.label} · ${item.labelEs}`;
         wordSubtitleEl.textContent = item.subtitleEn;
@@ -475,6 +483,17 @@
       } else {
         wordTitleEl.textContent = item.label;
         wordSubtitleEl.textContent = item.subtitleEn;
+      }
+    } else if (item.kind === 'number') {
+      if (langMode === 'both') {
+        wordTitleEl.textContent = `${item.label} · ${item.word} / ${item.wordEs}`;
+        wordSubtitleEl.textContent = `${item.subtitleEn} · ${item.subtitleEs}`;
+      } else if (langMode === 'es') {
+        wordTitleEl.textContent = `Número ${item.label}`;
+        wordSubtitleEl.textContent = item.wordEs;
+      } else {
+        wordTitleEl.textContent = `Number ${item.label}`;
+        wordSubtitleEl.textContent = item.word;
       }
     } else {
       if (langMode === 'both') {
@@ -511,13 +530,21 @@
 
     // Show cheerful bilingual celebration banner
     celebrationEmoji.textContent = item.emoji || '🌟';
-    if (mode === 'shapes') {
+    if (item.kind === 'shape') {
       if (langMode === 'both') {
         celebrationText.textContent = `${item.label}! / ¡${item.labelEs}!`;
       } else if (langMode === 'es') {
         celebrationText.textContent = `¡Trazaste ${item.labelEs}!`;
       } else {
         celebrationText.textContent = `You traced a ${item.label}!`;
+      }
+    } else if (item.kind === 'number') {
+      if (langMode === 'both') {
+        celebrationText.textContent = `${item.label} — ${item.word} / ${item.wordEs}!`;
+      } else if (langMode === 'es') {
+        celebrationText.textContent = `¡Número ${item.wordEs}!`;
+      } else {
+        celebrationText.textContent = `You traced ${item.word}!`;
       }
     } else {
       if (langMode === 'both') {
@@ -586,23 +613,25 @@
 
   function stepItem(delta) {
     window.soundEngine.playPop();
-    const list = currentList();
-    itemIndex = (itemIndex + delta + list.length) % list.length;
+    const nextIdx = itemIndex + delta;
+    if (nextIdx >= deck.length) {
+      // Completed a full shuffled pass — reshuffle without repeating the last item
+      const prevId = currentItem() ? currentItem().id : null;
+      deck = buildShuffledDeck(prevId);
+      itemIndex = 0;
+    } else if (nextIdx < 0) {
+      itemIndex = deck.length - 1;
+    } else {
+      itemIndex = nextIdx;
+    }
     loadCurrentItem(true);
   }
 
-  function switchMode(newMode) {
-    if (mode === newMode) return;
+  function shuffleNow() {
     window.soundEngine.playPop();
-    mode = newMode;
+    const prevId = currentItem() ? currentItem().id : null;
+    deck = buildShuffledDeck(prevId);
     itemIndex = 0;
-
-    document.querySelectorAll('.mode-tab').forEach((tab) => {
-      const active = tab.dataset.mode === newMode;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-selected', String(active));
-    });
-
     loadCurrentItem(true);
   }
 
@@ -666,12 +695,10 @@
   canvas.addEventListener('pointerup', endStroke);
   canvas.addEventListener('pointercancel', endStroke);
 
-  // Category Tabs
-  document.querySelectorAll('.mode-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      window.soundEngine.unlock();
-      switchMode(tab.dataset.mode);
-    });
+  // Surprise / Shuffle Button
+  document.getElementById('btn-shuffle').addEventListener('click', () => {
+    window.soundEngine.unlock();
+    shuffleNow();
   });
 
   // Navigation & Speech Controls
@@ -749,24 +776,20 @@
     }
   });
 
-  // Picker Modal
+  // Picker Modal (jump to any shape, number, or letter)
   function openPicker() {
     window.soundEngine.unlock();
     window.soundEngine.playPop();
 
-    const titles = {
-      shapes: langMode === 'es' ? 'Elige una Forma' : 'Pick a Shape / Forma',
-      upper: langMode === 'es' ? 'Elige una Letra (A–Z)' : 'Pick a Big Letter (A–Z)',
-      lower: langMode === 'es' ? 'Elige una Letra (a–z)' : 'Pick a Little Letter (a–z)'
-    };
-    pickerTitle.textContent = titles[mode] || 'Pick One';
+    pickerTitle.textContent = langMode === 'es' ? 'Elige Cualquiera' : 'Pick Any Shape, Number, or Letter';
     pickerGrid.innerHTML = '';
 
-    currentList().forEach((item, idx) => {
+    const activeId = currentItem() ? currentItem().id : null;
+    (window.TRACE_ALL_ITEMS || []).forEach((item) => {
       const btn = document.createElement('button');
-      btn.className = 'picker-item' + (idx === itemIndex ? ' active' : '');
+      btn.className = 'picker-item' + (item.id === activeId ? ' active' : '');
       const star = earnedIds.has(item.id) ? '<span class="picker-item-star">⭐</span>' : '';
-      const pickerLabel = mode === 'shapes'
+      const pickerLabel = item.kind === 'shape'
         ? (langMode === 'es' ? item.labelEs : item.label)
         : (langMode === 'es' ? item.wordEs : item.word);
       btn.innerHTML = `
@@ -776,7 +799,10 @@
       `;
       btn.addEventListener('click', () => {
         window.soundEngine.playPop();
-        itemIndex = idx;
+        const foundIdx = deck.findIndex((d) => d.id === item.id);
+        if (foundIdx >= 0) {
+          itemIndex = foundIdx;
+        }
         pickerModal.classList.add('hidden');
         loadCurrentItem(true);
       });

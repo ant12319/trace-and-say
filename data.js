@@ -231,14 +231,33 @@ window.TRACE_DATA = {
     { id: 'L-x', label: 'x', glyph: 'x', emoji: '🎹', word: 'Xylophone', wordEs: 'Xilófono', strokes: ['M 28 40 L 72 82', 'M 72 40 L 28 82'] },
     { id: 'L-y', label: 'y', glyph: 'y', emoji: '🧶', word: 'Yarn', wordEs: 'Yoyo', strokes: ['M 28 40 L 50 74', 'M 72 40 L 38 90'] },
     { id: 'L-z', label: 'z', glyph: 'z', emoji: '🦓', word: 'Zebra', wordEs: 'Zapato', strokes: ['M 28 40 L 72 40 L 28 82 L 72 82'] }
+  ],
+
+  numbers: [
+    { id: 'N-1', label: '1', glyph: '1', emoji: '1️⃣', word: 'One', wordEs: 'Uno', strokes: ['M 42 28 L 54 18 L 54 82', 'M 34 82 L 70 82'] },
+    { id: 'N-2', label: '2', glyph: '2', emoji: '2️⃣', word: 'Two', wordEs: 'Dos', strokes: ['M 28 32 C 28 16 72 16 72 34 C 72 48 52 58 26 82 L 76 82'] },
+    { id: 'N-3', label: '3', glyph: '3', emoji: '3️⃣', word: 'Three', wordEs: 'Tres', strokes: ['M 28 24 C 36 16 70 16 70 33 C 70 46 54 49 44 49 C 58 49 74 54 74 68 C 74 84 36 86 26 74'] },
+    { id: 'N-4', label: '4', glyph: '4', emoji: '4️⃣', word: 'Four', wordEs: 'Cuatro', strokes: ['M 62 18 L 24 62 L 78 62', 'M 62 18 L 62 82'] },
+    { id: 'N-5', label: '5', glyph: '5', emoji: '5️⃣', word: 'Five', wordEs: 'Cinco', strokes: ['M 72 18 L 32 18 L 28 48 C 44 40 74 44 74 64 C 74 82 44 86 26 76'] },
+    { id: 'N-6', label: '6', glyph: '6', emoji: '6️⃣', word: 'Six', wordEs: 'Seis', strokes: ['M 68 22 C 42 14 26 36 26 60 C 26 82 54 86 68 74 C 78 62 72 46 52 46 C 36 46 28 54 26 62'] },
+    { id: 'N-7', label: '7', glyph: '7', emoji: '7️⃣', word: 'Seven', wordEs: 'Siete', strokes: ['M 24 18 L 76 18 L 42 82'] },
+    { id: 'N-8', label: '8', glyph: '8', emoji: '8️⃣', word: 'Eight', wordEs: 'Ocho', strokes: ['M 50 48 C 28 48 28 18 50 18 C 72 18 72 48 50 48 C 24 48 24 82 50 82 C 76 82 76 48 50 48'] },
+    { id: 'N-9', label: '9', glyph: '9', emoji: '9️⃣', word: 'Nine', wordEs: 'Nueve', strokes: ['M 70 38 C 70 18 30 18 30 38 C 30 56 58 58 70 44', 'M 70 38 L 70 64 C 70 84 44 86 32 78'] },
+    { id: 'N-10', label: '10', glyph: '10', emoji: '🔟', word: 'Ten', wordEs: 'Diez', strokes: ['M 22 30 L 32 18 L 32 82', 'M 66 18 A 19 32 0 1 1 65.99 18 Z'] }
   ]
 };
+
+// Tag shapes with kind = 'shape'
+window.TRACE_DATA.shapes.forEach((item) => {
+  item.kind = 'shape';
+});
 
 // Enrich letter items with English & Spanish spoken phrases
 ['upper', 'lower'].forEach((group) => {
   const isLower = group === 'lower';
   window.TRACE_DATA[group].forEach((item) => {
     const letterName = item.label.toUpperCase();
+    item.kind = 'letter';
     item.subtitleEn = `${item.label} is for ${item.word}`;
     item.subtitleEs = `${item.label} de ${item.wordEs}`;
     item.speakEn = `Letter ${letterName}! ${letterName} is for ${item.word}.`;
@@ -254,3 +273,25 @@ window.TRACE_DATA = {
     item.fillColor = 'rgba(255, 122, 89, 0.04)';
   });
 });
+
+// Enrich number items (1–10) with English & Spanish spoken phrases
+window.TRACE_DATA.numbers.forEach((item) => {
+  item.kind = 'number';
+  item.subtitleEn = `Number ${item.word}`;
+  item.subtitleEs = `Número ${item.wordEs}`;
+  item.speakEn = `Number ${item.word}!`;
+  item.speakEs = `¡Número ${item.wordEs}!`;
+  item.introEn = `Number ${item.word}! Let's trace ${item.word}.`;
+  item.introEs = `¡Número ${item.wordEs}! Vamos a trazar el ${item.wordEs}.`;
+  item.celebrateEn = `Yay! You traced the number ${item.word}!`;
+  item.celebrateEs = `¡Muy bien! ¡Trazaste el número ${item.wordEs}!`;
+  item.fillColor = 'rgba(59, 158, 255, 0.06)';
+});
+
+// Combined flat list of all shapes, letters, and numbers
+window.TRACE_ALL_ITEMS = [
+  ...window.TRACE_DATA.shapes,
+  ...window.TRACE_DATA.numbers,
+  ...window.TRACE_DATA.upper,
+  ...window.TRACE_DATA.lower
+];
