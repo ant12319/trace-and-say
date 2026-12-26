@@ -2,6 +2,7 @@
 
 (function () {
   const STORAGE_KEY = 'trace-and-say-earned-v1';
+  const LANG_STORAGE_KEY = 'trace-and-say-lang-v1';
   const COMPLETION_THRESHOLD = 0.78; // Forgiving 78% checkpoint coverage for little fingers
 
   // DOM References
@@ -27,11 +28,19 @@
   const pickerTitle = document.getElementById('picker-title');
   const pickerGrid = document.getElementById('picker-grid');
 
+  const langToggleBtn = document.getElementById('btn-lang-toggle');
   const iconSoundOn = document.getElementById('icon-sound-on');
   const iconSoundOff = document.getElementById('icon-sound-off');
 
   // App State
   let mode = 'shapes'; // 'shapes' | 'upper' | 'lower'
+  let langMode = 'both'; // 'both' (EN+ES) | 'en' | 'es'
+  try {
+    const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+    if (savedLang === 'both' || savedLang === 'en' || savedLang === 'es') {
+      langMode = savedLang;
+    }
+  } catch (_) {}
   let itemIndex = 0;
   let activeColor = '#FF595E';
   let rainbowHue = 0;
@@ -439,6 +448,53 @@
     }
   }
 
+  function buildSpeechSegments(item, kind) {
+    // kind: 'intro' | 'speak' | 'celebrate'
+    const enMap = { intro: item.introEn, speak: item.speakEn, celebrate: item.celebrateEn };
+    const esMap = { intro: item.introEs, speak: item.speakEs, celebrate: item.celebrateEs };
+    const segments = [];
+    if (langMode === 'both' || langMode === 'en') {
+      segments.push({ text: enMap[kind], lang: 'en-US' });
+    }
+    if (langMode === 'both' || langMode === 'es') {
+      segments.push({ text: esMap[kind], lang: 'es-MX' });
+    }
+    return segments;
+  }
+
+  function updateWordDisplay(item) {
+    if (!item) return;
+    wordEmojiEl.textContent = item.emoji || item.glyph;
+    if (mode === 'shapes') {
+      if (langMode === 'both') {
+        wordTitleEl.textContent = `${item.label} · ${item.labelEs}`;
+        wordSubtitleEl.textContent = item.subtitleEn;
+      } else if (langMode === 'es') {
+        wordTitleEl.textContent = item.labelEs;
+        wordSubtitleEl.textContent = item.subtitleEs;
+      } else {
+        wordTitleEl.textContent = item.label;
+        wordSubtitleEl.textContent = item.subtitleEn;
+      }
+    } else {
+      if (langMode === 'both') {
+        wordTitleEl.textContent = `${item.label} · ${item.word} / ${item.wordEs}`;
+        wordSubtitleEl.textContent = `${item.subtitleEn} · ${item.subtitleEs}`;
+      } else if (langMode === 'es') {
+        wordTitleEl.textContent = `Letra ${item.label}`;
+        wordSubtitleEl.textContent = item.subtitleEs;
+      } else {
+        wordTitleEl.textContent = `Letter ${item.label}`;
+        wordSubtitleEl.textContent = item.subtitleEn;
+      }
+    }
+  }
+
+  function updateLangButton() {
+    const labels = { both: 'EN+ES', en: 'EN', es: 'ES' };
+    langToggleBtn.textContent = labels[langMode] || 'EN+ES';
+  }
+
   function triggerCompletion() {
     if (completedCurrent) return;
     completedCurrent = true;
@@ -453,25 +509,40 @@
     launchConfetti();
     window.soundEngine.playFanfare();
 
-    // Show cheerful celebration banner
+    // Show cheerful bilingual celebration banner
     celebrationEmoji.textContent = item.emoji || '🌟';
-    celebrationText.textContent = mode === 'shapes'
-      ? `You traced a ${item.label}!`
-      : `You traced ${item.label}! (${item.word})`;
+    if (mode === 'shapes') {
+      if (langMode === 'both') {
+        celebrationText.textContent = `${item.label}! / ¡${item.labelEs}!`;
+      } else if (langMode === 'es') {
+        celebrationText.textContent = `¡Trazaste ${item.labelEs}!`;
+      } else {
+        celebrationText.textContent = `You traced a ${item.label}!`;
+      }
+    } else {
+      if (langMode === 'both') {
+        celebrationText.textContent = `${item.label} — ${item.word} / ${item.wordEs}!`;
+      } else if (langMode === 'es') {
+        celebrationText.textContent = `¡Letra ${item.label}! (${item.wordEs})`;
+      } else {
+        celebrationText.textContent = `You traced ${item.label}! (${item.word})`;
+      }
+    }
     celebrationBanner.classList.remove('hidden');
 
-    // Repeat back what she traced!
+    // Repeat back what she traced in English and/or Spanish!
     setTimeout(() => {
-      speakWithHighlight(item.celebrate);
+      speakItemWithHighlight(item, 'celebrate');
     }, 320);
   }
 
-  function speakWithHighlight(text) {
+  function speakItemWithHighlight(item, kind) {
+    if (!item) return;
     wordPillBtn.classList.remove('speaking');
     void wordPillBtn.offsetWidth;
     wordPillBtn.classList.add('speaking');
-    window.soundEngine.speak(
-      text,
+    window.soundEngine.speakSequence(
+      buildSpeechSegments(item, kind),
       () => wordPillBtn.classList.add('speaking'),
       () => wordPillBtn.classList.remove('speaking')
     );
@@ -489,10 +560,7 @@
     window.soundEngine.resetChimeScale();
 
     buildCheckpoints(item);
-
-    wordEmojiEl.textContent = item.emoji || item.glyph;
-    wordTitleEl.textContent = mode === 'shapes' ? item.label : `Letter ${item.label}`;
-    wordSubtitleEl.textContent = item.subtitle;
+    updateWordDisplay(item);
 
     progressFillEl.style.width = '0%';
     if (earnedIds.has(item.id)) {
@@ -507,7 +575,7 @@
     render();
 
     if (shouldSpeak) {
-      speakWithHighlight(item.intro);
+      speakItemWithHighlight(item, 'intro');
     }
   }
 
@@ -620,13 +688,27 @@
   wordPillBtn.addEventListener('click', () => {
     window.soundEngine.unlock();
     const item = currentItem();
-    if (item) speakWithHighlight(item.speakWord);
+    if (item) speakItemWithHighlight(item, 'speak');
   });
 
   document.getElementById('btn-say-again').addEventListener('click', () => {
     window.soundEngine.unlock();
     const item = currentItem();
-    if (item) speakWithHighlight(item.speakWord);
+    if (item) speakItemWithHighlight(item, 'speak');
+  });
+
+  langToggleBtn.addEventListener('click', () => {
+    window.soundEngine.unlock();
+    window.soundEngine.playPop();
+    const order = ['both', 'en', 'es'];
+    langMode = order[(order.indexOf(langMode) + 1) % order.length];
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, langMode);
+    } catch (_) {}
+    updateLangButton();
+    const item = currentItem();
+    updateWordDisplay(item);
+    speakItemWithHighlight(item, 'speak');
   });
 
   document.getElementById('btn-clear').addEventListener('click', () => {
@@ -673,9 +755,9 @@
     window.soundEngine.playPop();
 
     const titles = {
-      shapes: 'Pick a Shape',
-      upper: 'Pick a Big Letter (A–Z)',
-      lower: 'Pick a Little Letter (a–z)'
+      shapes: langMode === 'es' ? 'Elige una Forma' : 'Pick a Shape / Forma',
+      upper: langMode === 'es' ? 'Elige una Letra (A–Z)' : 'Pick a Big Letter (A–Z)',
+      lower: langMode === 'es' ? 'Elige una Letra (a–z)' : 'Pick a Little Letter (a–z)'
     };
     pickerTitle.textContent = titles[mode] || 'Pick One';
     pickerGrid.innerHTML = '';
@@ -684,10 +766,13 @@
       const btn = document.createElement('button');
       btn.className = 'picker-item' + (idx === itemIndex ? ' active' : '');
       const star = earnedIds.has(item.id) ? '<span class="picker-item-star">⭐</span>' : '';
+      const pickerLabel = mode === 'shapes'
+        ? (langMode === 'es' ? item.labelEs : item.label)
+        : (langMode === 'es' ? item.wordEs : item.word);
       btn.innerHTML = `
         ${star}
         <span class="picker-item-glyph">${item.glyph}</span>
-        <span class="picker-item-label">${mode === 'shapes' ? item.label : item.word}</span>
+        <span class="picker-item-label">${pickerLabel}</span>
       `;
       btn.addEventListener('click', () => {
         window.soundEngine.playPop();
@@ -717,6 +802,7 @@
   }
 
   // Initialize ResizeObserver + App
+  updateLangButton();
   const ro = new ResizeObserver(() => resizeCanvases());
   ro.observe(paperBoard);
   resizeCanvases();

@@ -110,12 +110,34 @@ html, body {
 
 .top-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-btn {
+  height: 44px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--accent-coral);
+  background: #FFF0EB;
+  color: var(--accent-coral-dark);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: var(--shadow-btn);
+  transition: transform 0.12s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+
+.lang-btn:active {
+  transform: translateY(2px);
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 2px solid var(--paper-border);
   background: var(--surface);
