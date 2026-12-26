@@ -1,0 +1,15 @@
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+
+# Custom release signing keys (never commit private production keys)
+release.keystore
+*.jks
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

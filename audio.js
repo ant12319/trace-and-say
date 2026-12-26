@@ -10,10 +10,27 @@ class SoundEngine {
     this.noteIndex = 0;
     this.lastChimeTime = 0;
     this.sequenceToken = 0;
+    this._androidOnEnd = null;
+
+    window.__onAndroidTtsDone = (token) => {
+      if (token === this.sequenceToken && this._androidOnEnd) {
+        const cb = this._androidOnEnd;
+        this._androidOnEnd = null;
+        cb();
+      }
+    };
 
     if ('speechSynthesis' in window) {
       this._pickVoices();
       window.speechSynthesis.onvoiceschanged = () => this._pickVoices();
+    }
+  }
+
+  _hasAndroidTTS() {
+    try {
+      return Boolean(window.AndroidTTS && typeof window.AndroidTTS.speakSequence === 'function');
+    } catch (_) {
+      return false;
     }
   }
 
@@ -49,9 +66,17 @@ class SoundEngine {
 
   setEnabled(val) {
     this.enabled = val;
-    if (!val && 'speechSynthesis' in window) {
+    if (!val) {
       this.sequenceToken += 1;
-      window.speechSynthesis.cancel();
+      this._androidOnEnd = null;
+      if (this._hasAndroidTTS()) {
+        try {
+          window.AndroidTTS.stop();
+        } catch (_) {}
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
   }
 
@@ -60,12 +85,30 @@ class SoundEngine {
    * [{ text: 'Circle!', lang: 'en-US' }, { text: '¡Círculo!', lang: 'es-MX' }]
    */
   speakSequence(segments, onStart, onEnd) {
-    if (!this.enabled || !('speechSynthesis' in window)) return;
+    if (!this.enabled) return;
     const valid = (segments || []).filter((s) => s && s.text);
     if (!valid.length) return;
 
     this.sequenceToken += 1;
     const myToken = this.sequenceToken;
+
+    // Prefer native Android TextToSpeech bridge when running inside the Android APK
+    if (this._hasAndroidTTS()) {
+      try {
+        this._androidOnEnd = onEnd || null;
+        if (onStart) onStart();
+        const handled = window.AndroidTTS.speakSequence(JSON.stringify(valid), myToken);
+        if (handled) return;
+        this._androidOnEnd = null;
+      } catch (_) {
+        this._androidOnEnd = null;
+      }
+    }
+
+    if (!('speechSynthesis' in window)) {
+      if (onEnd) onEnd();
+      return;
+    }
 
     try {
       window.speechSynthesis.cancel();
