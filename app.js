@@ -969,8 +969,27 @@
 
   applyLockState();
 
-  // Register Service Worker for offline PWA support & auto-refresh when updated
-  if ('serviceWorker' in navigator) {
+  // Handle hardware/gesture Back button inside Android APK (prevents toddlers exiting during Parent Lock)
+  window.__handleAndroidBack = function () {
+    if (lockState === 'full' || lockState === 'kid') {
+      if (!lockModal.classList.contains('hidden')) {
+        lockModal.classList.add('hidden');
+      }
+      return true; // Consume back press while screen lock / kid mode is active
+    }
+    if (!lockModal.classList.contains('hidden')) {
+      lockModal.classList.add('hidden');
+      return true;
+    }
+    if (!pickerModal.classList.contains('hidden')) {
+      pickerModal.classList.add('hidden');
+      return true;
+    }
+    return false;
+  };
+
+  // Register Service Worker for offline PWA support & auto-refresh when updated (web only)
+  if ('serviceWorker' in navigator && window.location.hostname !== 'appassets.androidplatform.net') {
     let refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (refreshing) return;

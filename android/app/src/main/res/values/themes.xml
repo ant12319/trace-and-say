@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TraceAndSay" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/coral_primary</item>
+        <item name="colorPrimaryDark">@color/paper_bg</item>
+        <item name="colorAccent">@color/coral_primary</item>
+        <item name="android:windowBackground">@color/paper_bg</item>
+        <item name="android:statusBarColor">@color/paper_bg</item>
+        <item name="android:navigationBarColor">@color/paper_bg</item>
+    </style>
+</resources>

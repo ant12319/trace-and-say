@@ -1,0 +1,105 @@
+plugins {
+    id 'com.android.application'
+}
+
+def envVersionCode = System.getenv("ANDROID_VERSION_CODE")
+def computedVersionCode = (envVersionCode != null && !envVersionCode.trim().isEmpty())
+        ? envVersionCode.trim().toInteger()
+        : 1
+
+def envVersionName = System.getenv("ANDROID_VERSION_NAME")
+def computedVersionName = (envVersionName != null && !envVersionName.trim().isEmpty())
+        ? envVersionName.trim()
+        : "1.0.0"
+
+def customKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def hasCustomKeystore = customKeystorePath != null && !customKeystorePath.trim().isEmpty() && file(customKeystorePath).exists()
+
+def generatedWebAssetsRoot = new File(project.buildDir, "generated/web_assets")
+
+def syncWebAssetsTask = tasks.register("syncWebAssets", Sync) {
+    from(rootProject.projectDir.parentFile) {
+        include "index.html"
+        include "styles.css"
+        include "data.js"
+        include "audio.js"
+        include "app.js"
+        include "manifest.json"
+        include "sw.js"
+        include "icons/**"
+    }
+    into(new File(generatedWebAssetsRoot, "www"))
+}
+
+android {
+    namespace 'com.traceandsay.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.traceandsay.app"
+        minSdk 24
+        targetSdk 35
+        versionCode computedVersionCode
+        versionName computedVersionName
+    }
+
+    signingConfigs {
+        sideload {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+        if (hasCustomKeystore) {
+            releaseCustom {
+                storeFile file(customKeystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.sideload
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig hasCustomKeystore ? signingConfigs.releaseCustom : signingConfigs.sideload
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += [generatedWebAssetsRoot]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name != "syncWebAssets" && task.name != "clean") {
+        if (task.name == "preBuild"
+                || task.name.contains("Assets")
+                || task.name.contains("Lint")
+                || task.name.contains("Model")) {
+            task.dependsOn(syncWebAssetsTask)
+        }
+    }
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.annotation:annotation:1.8.2'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
