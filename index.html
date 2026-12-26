@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -33,7 +33,7 @@
       <div class="top-actions">
         <button id="btn-lang-toggle" class="lang-btn" aria-label="Switch language mode" title="Language: English + Spanish">EN+ES</button>
         <button id="btn-picker" class="icon-btn" aria-label="Choose a shape or letter" title="Pick one">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1.5"/>
             <rect x="14" y="3" width="7" height="7" rx="1.5"/>
             <rect x="3" y="14" width="7" height="7" rx="1.5"/>
@@ -41,15 +41,21 @@
           </svg>
         </button>
         <button id="btn-sound-toggle" class="icon-btn" aria-label="Toggle voice and sound" title="Sound On">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
           </svg>
-          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
             <line x1="23" y1="9" x2="17" y2="15"/>
             <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button id="btn-lock" class="icon-btn lock-btn" aria-label="Screen lock" title="Parent Lock">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
           </svg>
         </button>
       </div>
@@ -160,8 +166,50 @@
     </div>
   </div>
 
-  <script src="./data.js?v=5"></script>
-  <script src="./audio.js?v=5"></script>
-  <script src="./app.js?v=5"></script>
+  <!-- Parent Lock Modal (Set Password / Choose Lock Mode / Unlock) -->
+  <div id="lock-modal" class="picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lock-modal-title">
+    <div class="lock-sheet">
+      <div class="picker-header">
+        <h2 id="lock-modal-title">🔒 Parent Screen Lock</h2>
+        <button id="btn-lock-close" class="icon-btn" aria-label="Close lock dialog">✕</button>
+      </div>
+
+      <!-- Setup / Lock Options View -->
+      <div id="lock-setup-view" class="lock-view">
+        <p id="lock-setup-hint" class="lock-hint">Set a password to unlock the screen later.</p>
+        <input id="lock-password-input" class="lock-input" type="password" inputmode="text" autocomplete="off" placeholder="Enter password or PIN" />
+        <p id="lock-setup-error" class="lock-error hidden"></p>
+        <div class="lock-actions-col">
+          <button id="btn-lock-fullscreen" class="pill-btn primary">🔒 Lock Whole Screen</button>
+          <button id="btn-lock-kidmode" class="pill-btn secondary">🎨 Kid Mode (Trace Only)</button>
+        </div>
+        <button id="btn-change-password" class="link-btn hidden" type="button">Change saved password</button>
+      </div>
+
+      <!-- Unlock View -->
+      <div id="lock-unlock-view" class="lock-view hidden">
+        <p class="lock-hint">Enter your password to unlock.</p>
+        <input id="unlock-password-input" class="lock-input" type="password" inputmode="text" autocomplete="off" placeholder="Enter password" />
+        <p id="unlock-error" class="lock-error hidden">Incorrect password. Try again.</p>
+        <button id="btn-confirm-unlock" class="pill-btn primary">🔓 Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Screen Lock Overlay -->
+  <div id="screen-lock-overlay" class="screen-lock-overlay hidden" role="dialog" aria-modal="true" aria-label="Screen locked">
+    <div class="screen-lock-card">
+      <div class="screen-lock-icon" aria-hidden="true">🔒</div>
+      <h2 class="screen-lock-title">Screen Locked</h2>
+      <p class="screen-lock-subtitle">Enter password to unlock Trace &amp; Say</p>
+      <input id="overlay-password-input" class="lock-input" type="password" inputmode="text" autocomplete="off" placeholder="Password" />
+      <p id="overlay-lock-error" class="lock-error hidden">Incorrect password. Try again.</p>
+      <button id="btn-overlay-unlock" class="pill-btn primary">🔓 Unlock Screen</button>
+    </div>
+  </div>
+
+  <script src="./data.js?v=6"></script>
+  <script src="./audio.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

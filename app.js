@@ -820,6 +820,155 @@
     if (e.target === pickerModal) pickerModal.classList.add('hidden');
   });
 
+  // Parent Screen Lock (Full Screen Lock & Kid Mode)
+  const LOCK_PASS_KEY = 'trace-and-say-lock-pass-v1';
+  const LOCK_STATE_KEY = 'trace-and-say-lock-state-v1';
+
+  const appShell = document.querySelector('.app-shell');
+  const btnLock = document.getElementById('btn-lock');
+  const lockModal = document.getElementById('lock-modal');
+  const lockSetupView = document.getElementById('lock-setup-view');
+  const lockUnlockView = document.getElementById('lock-unlock-view');
+  const lockSetupHint = document.getElementById('lock-setup-hint');
+  const lockPasswordInput = document.getElementById('lock-password-input');
+  const lockSetupError = document.getElementById('lock-setup-error');
+  const btnChangePassword = document.getElementById('btn-change-password');
+
+  const unlockPasswordInput = document.getElementById('unlock-password-input');
+  const unlockError = document.getElementById('unlock-error');
+
+  const screenLockOverlay = document.getElementById('screen-lock-overlay');
+  const overlayPasswordInput = document.getElementById('overlay-password-input');
+  const overlayLockError = document.getElementById('overlay-lock-error');
+
+  let savedLockPass = '';
+  let lockState = 'none'; // 'none' | 'kid' | 'full'
+  try {
+    savedLockPass = localStorage.getItem(LOCK_PASS_KEY) || '';
+    const st = localStorage.getItem(LOCK_STATE_KEY);
+    if ((st === 'kid' || st === 'full') && savedLockPass) {
+      lockState = st;
+    }
+  } catch (_) {}
+
+  function applyLockState() {
+    appShell.classList.toggle('kid-locked', lockState === 'kid');
+    btnLock.classList.toggle('is-locked', lockState !== 'none');
+    screenLockOverlay.classList.toggle('hidden', lockState !== 'full');
+    try {
+      localStorage.setItem(LOCK_STATE_KEY, lockState);
+    } catch (_) {}
+  }
+
+  function openLockModal() {
+    window.soundEngine.unlock();
+    window.soundEngine.playPop();
+    lockSetupError.classList.add('hidden');
+    unlockError.classList.add('hidden');
+
+    if (lockState === 'kid') {
+      lockSetupView.classList.add('hidden');
+      lockUnlockView.classList.remove('hidden');
+      unlockPasswordInput.value = '';
+      lockModal.classList.remove('hidden');
+      setTimeout(() => unlockPasswordInput.focus(), 80);
+      return;
+    }
+
+    lockUnlockView.classList.add('hidden');
+    lockSetupView.classList.remove('hidden');
+
+    if (savedLockPass) {
+      lockSetupHint.textContent = 'Choose how you want to lock the screen (using your saved password).';
+      lockPasswordInput.classList.add('hidden');
+      lockPasswordInput.value = '';
+      btnChangePassword.classList.remove('hidden');
+    } else {
+      lockSetupHint.textContent = 'Create a password to unlock the screen later.';
+      lockPasswordInput.classList.remove('hidden');
+      lockPasswordInput.value = '';
+      btnChangePassword.classList.add('hidden');
+    }
+
+    lockModal.classList.remove('hidden');
+    if (!savedLockPass) {
+      setTimeout(() => lockPasswordInput.focus(), 80);
+    }
+  }
+
+  function engageLock(targetMode) {
+    if (!savedLockPass || !lockPasswordInput.classList.contains('hidden')) {
+      const entered = lockPasswordInput.value.trim();
+      if (!entered) {
+        lockSetupError.textContent = 'Please enter a password first.';
+        lockSetupError.classList.remove('hidden');
+        lockPasswordInput.focus();
+        return;
+      }
+      savedLockPass = entered;
+      try {
+        localStorage.setItem(LOCK_PASS_KEY, savedLockPass);
+      } catch (_) {}
+    }
+
+    lockState = targetMode;
+    lockModal.classList.add('hidden');
+    overlayPasswordInput.value = '';
+    overlayLockError.classList.add('hidden');
+    applyLockState();
+  }
+
+  function attemptUnlock(inputEl, errorEl) {
+    const entered = inputEl.value.trim();
+    if (entered === savedLockPass) {
+      window.soundEngine.playPop();
+      lockState = 'none';
+      inputEl.value = '';
+      errorEl.classList.add('hidden');
+      lockModal.classList.add('hidden');
+      applyLockState();
+    } else {
+      errorEl.classList.remove('hidden');
+      inputEl.value = '';
+      inputEl.focus();
+    }
+  }
+
+  btnLock.addEventListener('click', openLockModal);
+  document.getElementById('btn-lock-close').addEventListener('click', () => {
+    lockModal.classList.add('hidden');
+  });
+  lockModal.addEventListener('click', (e) => {
+    if (e.target === lockModal) lockModal.classList.add('hidden');
+  });
+
+  document.getElementById('btn-lock-fullscreen').addEventListener('click', () => engageLock('full'));
+  document.getElementById('btn-lock-kidmode').addEventListener('click', () => engageLock('kid'));
+
+  btnChangePassword.addEventListener('click', () => {
+    lockSetupHint.textContent = 'Enter a new password:';
+    lockPasswordInput.classList.remove('hidden');
+    lockPasswordInput.value = '';
+    btnChangePassword.classList.add('hidden');
+    lockPasswordInput.focus();
+  });
+
+  document.getElementById('btn-confirm-unlock').addEventListener('click', () => {
+    attemptUnlock(unlockPasswordInput, unlockError);
+  });
+  unlockPasswordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') attemptUnlock(unlockPasswordInput, unlockError);
+  });
+
+  document.getElementById('btn-overlay-unlock').addEventListener('click', () => {
+    attemptUnlock(overlayPasswordInput, overlayLockError);
+  });
+  overlayPasswordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') attemptUnlock(overlayPasswordInput, overlayLockError);
+  });
+
+  applyLockState();
+
   // Register Service Worker for offline PWA support & auto-refresh when updated
   if ('serviceWorker' in navigator) {
     let refreshing = false;
