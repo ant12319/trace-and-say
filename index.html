@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FF7A59" />
+  <meta name="description" content="Trace & Say — A cheerful touchscreen app where kids trace shapes and letters with their finger and hear each word spoken aloud." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Trace & Say" />
+
+  <title>Trace &amp; Say — Shapes &amp; Letters</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & Category Switcher -->
+    <header class="top-bar">
+      <div class="mode-tabs" role="tablist" aria-label="Tracing categories">
+        <button id="tab-shapes" class="mode-tab active" role="tab" aria-selected="true" data-mode="shapes">
+          <span class="tab-emoji" aria-hidden="true">⭐</span>
+          <span>Shapes</span>
+        </button>
+        <button id="tab-upper" class="mode-tab" role="tab" aria-selected="false" data-mode="upper">
+          <span class="tab-emoji" aria-hidden="true">🅰️</span>
+          <span>A–Z</span>
+        </button>
+        <button id="tab-lower" class="mode-tab" role="tab" aria-selected="false" data-mode="lower">
+          <span class="tab-emoji" aria-hidden="true">🔤</span>
+          <span>a–z</span>
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-picker" class="icon-btn" aria-label="Choose a shape or letter" title="Pick one">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </button>
+        <button id="btn-sound-toggle" class="icon-btn" aria-label="Toggle voice and sound" title="Sound On">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Word Header & Say It Button -->
+    <section class="prompt-bar" aria-live="polite">
+      <button id="btn-prev" class="nav-arrow" aria-label="Previous item">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+
+      <button id="btn-speak-word" class="word-pill" aria-label="Hear word spoken aloud">
+        <span id="word-emoji" class="word-emoji" aria-hidden="true">⭕</span>
+        <span class="word-text-group">
+          <h1 id="word-title" class="word-title">Circle</h1>
+          <span id="word-subtitle" class="word-subtitle">Tap to hear</span>
+        </span>
+        <span class="speak-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+        </span>
+      </button>
+
+      <button id="btn-next" class="nav-arrow" aria-label="Next item">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- Main Tracing Board -->
+    <main class="canvas-stage">
+      <div class="paper-board" id="paper-board">
+        <!-- Progress bar along top of paper -->
+        <div class="progress-strip" aria-label="Tracing progress">
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <span id="progress-star" class="progress-star" aria-hidden="true">☆</span>
+        </div>
+
+        <!-- Drawing Canvas -->
+        <canvas id="trace-canvas" aria-label="Tracing canvas"></canvas>
+        <!-- Celebration Confetti Canvas -->
+        <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+        <!-- Hidden SVG used for exact path geometry sampling -->
+        <svg id="geometry-svg" viewBox="0 0 100 100" aria-hidden="true"></svg>
+
+        <!-- Celebration Toast Overlay -->
+        <div id="celebration-banner" class="celebration-banner hidden" role="status">
+          <div class="celebration-card">
+            <div id="celebration-emoji" class="celebration-emoji">🌟</div>
+            <div id="celebration-text" class="celebration-text">You traced a Circle!</div>
+            <div class="celebration-actions">
+              <button id="btn-celebrate-again" class="pill-btn secondary">Trace Again</button>
+              <button id="btn-celebrate-next" class="pill-btn primary">Next ➜</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Crayon Palette & Controls -->
+    <footer class="bottom-dock">
+      <div class="crayon-palette" role="radiogroup" aria-label="Crayon colors">
+        <button class="crayon-swatch active" data-color="#FF595E" aria-label="Red crayon" style="--swatch: #FF595E"></button>
+        <button class="crayon-swatch" data-color="#FF924C" aria-label="Orange crayon" style="--swatch: #FF924C"></button>
+        <button class="crayon-swatch" data-color="#FFCA3A" aria-label="Yellow crayon" style="--swatch: #FFCA3A"></button>
+        <button class="crayon-swatch" data-color="#52B788" aria-label="Green crayon" style="--swatch: #52B788"></button>
+        <button class="crayon-swatch" data-color="#1982C4" aria-label="Blue crayon" style="--swatch: #1982C4"></button>
+        <button class="crayon-swatch" data-color="#8338EC" aria-label="Purple crayon" style="--swatch: #8338EC"></button>
+        <button class="crayon-swatch rainbow" data-color="rainbow" aria-label="Rainbow crayon"></button>
+      </div>
+
+      <div class="dock-tools">
+        <button id="btn-clear" class="tool-btn clear-btn" aria-label="Clear drawing">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <polyline points="3 3 3 8 8 8"/>
+          </svg>
+          <span>Clear</span>
+        </button>
+
+        <button id="btn-say-again" class="tool-btn say-btn" aria-label="Say it again">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <span>Say It!</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Item Picker Modal -->
+  <div id="picker-modal" class="picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="picker-sheet">
+      <div class="picker-header">
+        <h2 id="picker-title">Pick a Shape or Letter</h2>
+        <button id="btn-picker-close" class="icon-btn" aria-label="Close picker">✕</button>
+      </div>
+      <div id="picker-grid" class="picker-grid"></div>
+    </div>
+  </div>
+
+  <script src="./data.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
