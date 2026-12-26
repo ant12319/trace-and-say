@@ -71,14 +71,14 @@ class SoundEngine {
       window.speechSynthesis.cancel();
       if (onStart) onStart();
 
-      const speakNext = (index) => {
-        if (myToken !== this.sequenceToken || !this.enabled) return;
-        if (index >= valid.length) {
-          if (onEnd) onEnd();
-          return;
-        }
+      // Re-check voices in case Android loaded them lazily after page load
+      if (!this.enVoice || !this.esVoice) {
+        this._pickVoices();
+      }
 
-        const seg = valid[index];
+      // Queue all utterances synchronously inside the user gesture so Android Chrome
+      // never blocks the Spanish utterance after the English utterance finishes.
+      valid.forEach((seg, index) => {
         const utter = new SpeechSynthesisUtterance(seg.text);
         const isSpanish = /^es/i.test(seg.lang);
         const chosenVoice = isSpanish ? this.esVoice : this.enVoice;
@@ -88,22 +88,16 @@ class SoundEngine {
         utter.pitch = 1.06;
         utter.volume = 1.0;
 
-        const finishStep = () => {
-          if (myToken !== this.sequenceToken) return;
-          if (index + 1 < valid.length) {
-            setTimeout(() => speakNext(index + 1), 180);
-          } else if (onEnd) {
-            onEnd();
-          }
-        };
-
-        utter.onend = finishStep;
-        utter.onerror = finishStep;
+        if (index === valid.length - 1) {
+          const done = () => {
+            if (myToken === this.sequenceToken && onEnd) onEnd();
+          };
+          utter.onend = done;
+          utter.onerror = done;
+        }
 
         window.speechSynthesis.speak(utter);
-      };
-
-      speakNext(0);
+      });
     } catch (_) {
       if (onEnd) onEnd();
     }

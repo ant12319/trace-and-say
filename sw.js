@@ -1,4 +1,4 @@
-const CACHE_NAME = 'trace-and-say-v4';
+const CACHE_NAME = 'trace-and-say-v5';
 const ASSETS = [
   './',
   './index.html',
