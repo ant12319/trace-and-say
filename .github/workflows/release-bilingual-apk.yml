@@ -22,70 +22,33 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
-      - name: Compile, align, and sign TraceAndLearn.apk
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "${SDK_ROOT}/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
+          yes | "${SDKMANAGER}" --licenses >/dev/null || true
+
+      - name: Build signed release APK (Stable Android SDK 35)
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signature and package ZIP
         run: |
           set -euo pipefail
-          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          BUILD_TOOLS_DIR=$(ls -d "$SDK/build-tools/"[0-9]* | sort -V | tail -n 1)
-          PLATFORM_JAR=$(ls "$SDK/platforms/android-"[0-9]*/android.jar | sort -V | tail -n 1)
+          APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
+          cp "$APK_SRC" TraceAndLearn.apk
 
-          echo "Using build-tools: $BUILD_TOOLS_DIR"
-          echo "Using platform jar: $PLATFORM_JAR"
-
-          SRC_DIR="android-compact/app/src/main"
-          OUT_DIR="android-compact/build"
-          rm -rf "$OUT_DIR"
-          mkdir -p "$OUT_DIR/compiled_res" "$OUT_DIR/gen" "$OUT_DIR/classes" "$OUT_DIR/dex"
-
-          keytool -genkeypair -v -storetype PKCS12 \
-            -keystore "$OUT_DIR/release.keystore" \
-            -alias traceandlearn \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass traceandlearn2026 -keypass traceandlearn2026 \
-            -dname "CN=Trace and Learn, OU=Mobile, O=TraceAndLearn, L=San Francisco, ST=CA, C=US"
-
-          "$BUILD_TOOLS_DIR/aapt2" compile --dir "$SRC_DIR/res" -o "$OUT_DIR/compiled_res/res.zip"
-
-          "$BUILD_TOOLS_DIR/aapt2" link \
-            -I "$PLATFORM_JAR" \
-            --manifest "$SRC_DIR/AndroidManifest.xml" \
-            -A "$SRC_DIR/assets" \
-            --java "$OUT_DIR/gen" \
-            --min-sdk-version 24 \
-            --target-sdk-version 35 \
-            -o "$OUT_DIR/unaligned.apk" \
-            "$OUT_DIR/compiled_res/res.zip"
-
-          javac --release 11 \
-            -cp "$PLATFORM_JAR" \
-            -d "$OUT_DIR/classes" \
-            "$OUT_DIR/gen/com/traceandlearn/app/R.java" \
-            "$SRC_DIR/java/com/traceandlearn/app/MainActivity.java"
-
-          "$BUILD_TOOLS_DIR/d8" \
-            --release \
-            --min-api 24 \
-            --lib "$PLATFORM_JAR" \
-            --output "$OUT_DIR/dex" \
-            "$OUT_DIR/classes/com/traceandlearn/app/"*.class
-
-          (cd "$OUT_DIR/dex" && zip -q "$GITHUB_WORKSPACE/$OUT_DIR/unaligned.apk" classes.dex)
-
-          "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$OUT_DIR/unaligned.apk" "$OUT_DIR/aligned.apk"
-
-          "$BUILD_TOOLS_DIR/apksigner" sign \
-            --ks "$OUT_DIR/release.keystore" \
-            --ks-key-alias traceandlearn \
-            --ks-pass pass:traceandlearn2026 \
-            --key-pass pass:traceandlearn2026 \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --out TraceAndLearn.apk \
-            "$OUT_DIR/aligned.apk"
-
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BUILD_TOOLS_DIR=$(ls -d "$SDK_ROOT/build-tools/35."* "$SDK_ROOT/build-tools/"[0-9]* 2>/dev/null | head -n 1)
           "$BUILD_TOOLS_DIR/apksigner" verify --verbose TraceAndLearn.apk
+          "$BUILD_TOOLS_DIR/aapt" dump badging TraceAndLearn.apk | head -n 10
+
           zip -9 TraceAndLearn-APK.zip TraceAndLearn.apk
           ls -lh TraceAndLearn.apk TraceAndLearn-APK.zip
 
@@ -97,20 +60,27 @@ jobs:
             TraceAndLearn.apk
             TraceAndLearn-APK.zip
 
-      - name: Publish GitHub Release with direct phone download links
+      - name: Publish GitHub Release (v1.2.0 + update v1.1.0)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.1.0"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" TraceAndLearn.apk TraceAndLearn-APK.zip --clobber
-          else
-            gh release create "$TAG" TraceAndLearn.apk TraceAndLearn-APK.zip \
-              --target "${{ github.sha }}" \
-              --title "Trace & Learn v1.1.0 — English & Spanish (Android APK + ZIP)" \
-              --notes "### Direct Phone Download
+          NOTES="### Direct Phone Download (Fixed Stable Android SDK 35 Build)
           - **Direct APK:** Tap **TraceAndLearn.apk** under Assets below to download and install straight onto your Android phone.
           - **ZIP Archive:** Or tap **TraceAndLearn-APK.zip**, extract it in My Files, and tap **TraceAndLearn.apk** to install.
 
-          Includes **Capital Letters (A–Z)**, **Lowercase Letters (a–z)**, and **12 Shapes** with offline **English & Spanish** voice pronunciation."
+          Built with Android Gradle Plugin 8.5.2 targeting stable production Android 15 (SDK 35, minSdk 24). Includes **Capital Letters (A–Z)**, **Lowercase Letters (a–z)**, and **12 Shapes** with offline **English & Spanish** voice pronunciation."
+
+          if gh release view "v1.1.0" >/dev/null 2>&1; then
+            gh release upload "v1.1.0" TraceAndLearn.apk TraceAndLearn-APK.zip --clobber
+          fi
+
+          if gh release view "v1.2.0" >/dev/null 2>&1; then
+            gh release upload "v1.2.0" TraceAndLearn.apk TraceAndLearn-APK.zip --clobber
+            gh release edit "v1.2.0" --latest --notes "$NOTES"
+          else
+            gh release create "v1.2.0" TraceAndLearn.apk TraceAndLearn-APK.zip \
+              --target "${{ github.sha }}" \
+              --title "Trace & Learn v1.2.0 — English & Spanish (Android APK + ZIP)" \
+              --notes "$NOTES" \
+              --latest
           fi
