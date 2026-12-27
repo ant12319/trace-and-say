@@ -1,0 +1,116 @@
+name: Build & Release Bilingual Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Compile, align, and sign TraceAndLearn.apk
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BUILD_TOOLS_DIR=$(ls -d "$SDK/build-tools/"[0-9]* | sort -V | tail -n 1)
+          PLATFORM_JAR=$(ls "$SDK/platforms/android-"[0-9]*/android.jar | sort -V | tail -n 1)
+
+          echo "Using build-tools: $BUILD_TOOLS_DIR"
+          echo "Using platform jar: $PLATFORM_JAR"
+
+          SRC_DIR="android-compact/app/src/main"
+          OUT_DIR="android-compact/build"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR/compiled_res" "$OUT_DIR/gen" "$OUT_DIR/classes" "$OUT_DIR/dex"
+
+          keytool -genkeypair -v -storetype PKCS12 \
+            -keystore "$OUT_DIR/release.keystore" \
+            -alias traceandlearn \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass traceandlearn2026 -keypass traceandlearn2026 \
+            -dname "CN=Trace and Learn, OU=Mobile, O=TraceAndLearn, L=San Francisco, ST=CA, C=US"
+
+          "$BUILD_TOOLS_DIR/aapt2" compile --dir "$SRC_DIR/res" -o "$OUT_DIR/compiled_res/res.zip"
+
+          "$BUILD_TOOLS_DIR/aapt2" link \
+            -I "$PLATFORM_JAR" \
+            --manifest "$SRC_DIR/AndroidManifest.xml" \
+            -A "$SRC_DIR/assets" \
+            --java "$OUT_DIR/gen" \
+            --min-sdk-version 24 \
+            --target-sdk-version 35 \
+            -o "$OUT_DIR/unaligned.apk" \
+            "$OUT_DIR/compiled_res/res.zip"
+
+          javac --release 11 \
+            -cp "$PLATFORM_JAR" \
+            -d "$OUT_DIR/classes" \
+            "$OUT_DIR/gen/com/traceandlearn/app/R.java" \
+            "$SRC_DIR/java/com/traceandlearn/app/MainActivity.java"
+
+          "$BUILD_TOOLS_DIR/d8" \
+            --release \
+            --min-api 24 \
+            --lib "$PLATFORM_JAR" \
+            --output "$OUT_DIR/dex" \
+            "$OUT_DIR/classes/com/traceandlearn/app/"*.class
+
+          (cd "$OUT_DIR/dex" && zip -q "$GITHUB_WORKSPACE/$OUT_DIR/unaligned.apk" classes.dex)
+
+          "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$OUT_DIR/unaligned.apk" "$OUT_DIR/aligned.apk"
+
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks "$OUT_DIR/release.keystore" \
+            --ks-key-alias traceandlearn \
+            --ks-pass pass:traceandlearn2026 \
+            --key-pass pass:traceandlearn2026 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out TraceAndLearn.apk \
+            "$OUT_DIR/aligned.apk"
+
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose TraceAndLearn.apk
+          zip -9 TraceAndLearn-APK.zip TraceAndLearn.apk
+          ls -lh TraceAndLearn.apk TraceAndLearn-APK.zip
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TraceAndLearn-Bilingual-APK
+          path: |
+            TraceAndLearn.apk
+            TraceAndLearn-APK.zip
+
+      - name: Publish GitHub Release with direct phone download links
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.1.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" TraceAndLearn.apk TraceAndLearn-APK.zip --clobber
+          else
+            gh release create "$TAG" TraceAndLearn.apk TraceAndLearn-APK.zip \
+              --target "${{ github.sha }}" \
+              --title "Trace & Learn v1.1.0 — English & Spanish (Android APK + ZIP)" \
+              --notes "### Direct Phone Download
+          - **Direct APK:** Tap **TraceAndLearn.apk** under Assets below to download and install straight onto your Android phone.
+          - **ZIP Archive:** Or tap **TraceAndLearn-APK.zip**, extract it in My Files, and tap **TraceAndLearn.apk** to install.
+
+          Includes **Capital Letters (A–Z)**, **Lowercase Letters (a–z)**, and **12 Shapes** with offline **English & Spanish** voice pronunciation."
+          fi

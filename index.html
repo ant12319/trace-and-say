@@ -2,214 +2,998 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#FF7A59" />
-  <meta name="description" content="Trace & Say — A cheerful touchscreen app where kids trace shapes and letters with their finger and hear each word spoken aloud." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F0F7FF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Trace & Say" />
-
-  <title>Trace &amp; Say — Shapes &amp; Letters</title>
-
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
-
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <meta name="apple-mobile-web-app-title" content="Trace &amp; Learn" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Trace &amp; Learn — English &amp; Español</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F0F7FF;
+      color: #0F172A;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 8px 14px 10px;
+      gap: 6px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .title {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      margin: 0;
+      line-height: 1.15;
+      color: #1E293B;
+    }
+    .stars {
+      font-size: 13px;
+      font-weight: 800;
+      color: #D97706;
+      margin-top: 2px;
+    }
+    .lang-group {
+      display: inline-flex;
+      background: #E2E8F0;
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: #FFFFFF;
+      color: #2563EB;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .cat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .cat-btn {
+      border: 2px solid #E2E8F0;
+      background: #FFFFFF;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 8px 6px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    .cat-btn.active {
+      background: #3B82F6;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+    .word-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .word-card {
+      text-align: left;
+      border-radius: 14px;
+      padding: 7px 11px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .word-card:active {
+      transform: scale(0.98);
+    }
+    .word-en {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+    }
+    .word-es {
+      background: #FEF3C7;
+      border-color: #FDE68A;
+    }
+    .word-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: #64748B;
+      letter-spacing: 0.6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .word-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: #0F172A;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .progress-track {
+      height: 8px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.12s ease-out;
+    }
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .board-wrap {
+      position: relative;
+      height: 100%;
+      max-height: 360px;
+      aspect-ratio: 1 / 1;
+      max-width: 100%;
+      background: #FFFFFF;
+      border-radius: 28px;
+      border: 4px solid #DBEAFE;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+      overflow: hidden;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+    .board-wrap.done {
+      border-color: #10B981;
+      background: #F0FDF4;
+    }
+    .trace-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    @keyframes popIn {
+      0% { transform: translateX(-50%) scale(0.7); opacity: 0; }
+      70% { transform: translateX(-50%) scale(1.06); opacity: 1; }
+      100% { transform: translateX(-50%) scale(1); opacity: 1; }
+    }
+    .banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10B981;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.35);
+      animation: popIn 0.32s ease-out forwards;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .crayon-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+    .crayon-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 15px;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.16);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s;
+    }
+    .crayon-dot.active {
+      border-color: #0F172A;
+      border-width: 3px;
+      transform: scale(1.18);
+    }
+    .actions-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      font-size: 16px;
+      font-weight: 900;
+      color: #334155;
+      cursor: pointer;
+    }
+    .nav-btn:active, .act-btn:active {
+      transform: scale(0.95);
+    }
+    .act-btn {
+      flex: 1;
+      height: 42px;
+      border-radius: 14px;
+      border: none;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1E293B;
+      cursor: pointer;
+    }
+    .btn-erase { background: #FEE2E2; }
+    .btn-hint { background: #FEF3C7; }
+    .btn-speak { background: #DBEAFE; }
+    .picker-strip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      overflow-x: auto;
+      padding: 5px 4px 3px;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .picker-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .chip {
+      position: relative;
+      flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      border-radius: 15px;
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .chip.active {
+      color: #FFFFFF;
+      transform: scale(1.06);
+    }
+    .chip-star {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 19px;
+      height: 19px;
+      border-radius: 10px;
+      background: #F59E0B;
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #FFFFFF;
+    }
+  </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Navigation & Controls -->
-    <header class="top-bar">
-      <button id="btn-shuffle" class="shuffle-btn" aria-label="Show a random shape, letter, or number" title="Surprise me!">
-        <span aria-hidden="true">🎲</span>
-        <span>Surprise!</span>
-      </button>
-
-      <div class="top-actions">
-        <button id="btn-lang-toggle" class="lang-btn" aria-label="Switch language mode" title="Language: English + Spanish">EN+ES</button>
-        <button id="btn-picker" class="icon-btn" aria-label="Choose a shape or letter" title="Pick one">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-          </svg>
-        </button>
-        <button id="btn-sound-toggle" class="icon-btn" aria-label="Toggle voice and sound" title="Sound On">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-          </svg>
-          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <line x1="23" y1="9" x2="17" y2="15"/>
-            <line x1="17" y1="9" x2="23" y2="15"/>
-          </svg>
-        </button>
-        <button id="btn-lock" class="icon-btn lock-btn" aria-label="Screen lock" title="Parent Lock">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="11" width="16" height="10" rx="2"/>
-            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-          </svg>
-        </button>
+  <div class="app">
+    <div class="top-bar">
+      <div>
+        <h1 class="title">Trace &amp; Learn</h1>
+        <div class="stars" id="star-count">★ 0 Stars</div>
       </div>
-    </header>
+      <div class="lang-group">
+        <button data-lang="both" class="lang-btn active">EN + ES</button>
+        <button data-lang="en" class="lang-btn">English</button>
+        <button data-lang="es" class="lang-btn">Español</button>
+      </div>
+    </div>
 
-    <!-- Word Header & Say It Button -->
-    <section class="prompt-bar" aria-live="polite">
-      <button id="btn-prev" class="nav-arrow" aria-label="Previous item">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"/>
+    <div class="cat-row">
+      <button data-cat="uppercase" class="cat-btn active">ABC</button>
+      <button data-cat="lowercase" class="cat-btn">abc</button>
+      <button data-cat="shapes" class="cat-btn">Shapes</button>
+    </div>
+
+    <div class="word-row">
+      <button id="speak-en-card" class="word-card word-en">
+        <div class="word-tag"><span>ENGLISH</span><span>🔊</span></div>
+        <div id="label-en" class="word-val">Capital A</div>
+      </button>
+      <button id="speak-es-card" class="word-card word-es">
+        <div class="word-tag"><span>ESPAÑOL</span><span>🔊</span></div>
+        <div id="label-es" class="word-val">A mayúscula</div>
+      </button>
+    </div>
+
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+
+    <div class="board-stage">
+      <div id="board-wrap" class="board-wrap">
+        <svg id="trace-svg" class="trace-svg" viewBox="0 0 100 100">
+          <g id="guidelines-layer"></g>
+          <g id="track-layer"></g>
+          <g id="checkpoints-layer"></g>
+          <g id="user-strokes-layer"></g>
+          <g id="start-dots-layer"></g>
+          <g id="hint-layer"></g>
         </svg>
-      </button>
-
-      <button id="btn-speak-word" class="word-pill" aria-label="Hear word spoken aloud">
-        <span id="word-emoji" class="word-emoji" aria-hidden="true">⭕</span>
-        <span class="word-text-group">
-          <h1 id="word-title" class="word-title">Circle</h1>
-          <span id="word-subtitle" class="word-subtitle">Tap to hear</span>
-        </span>
-        <span class="speak-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-          </svg>
-        </span>
-      </button>
-
-      <button id="btn-next" class="nav-arrow" aria-label="Next item">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="9 18 15 12 9 6"/>
-        </svg>
-      </button>
-    </section>
-
-    <!-- Main Tracing Board -->
-    <main class="canvas-stage">
-      <div class="paper-board" id="paper-board">
-        <!-- Progress bar along top of paper -->
-        <div class="progress-strip" aria-label="Tracing progress">
-          <div class="progress-track">
-            <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
-          </div>
-          <span id="progress-star" class="progress-star" aria-hidden="true">☆</span>
-        </div>
-
-        <!-- Drawing Canvas -->
-        <canvas id="trace-canvas" aria-label="Tracing canvas"></canvas>
-        <!-- Celebration Confetti Canvas -->
-        <canvas id="confetti-canvas" aria-hidden="true"></canvas>
-
-        <!-- Hidden SVG used for exact path geometry sampling -->
-        <svg id="geometry-svg" viewBox="0 0 100 100" aria-hidden="true"></svg>
-
-        <!-- Celebration Toast Overlay -->
-        <div id="celebration-banner" class="celebration-banner hidden" role="status">
-          <div class="celebration-card">
-            <div id="celebration-emoji" class="celebration-emoji">🌟</div>
-            <div id="celebration-text" class="celebration-text">You traced a Circle!</div>
-            <div class="celebration-actions">
-              <button id="btn-celebrate-again" class="pill-btn secondary">Trace Again</button>
-              <button id="btn-celebrate-next" class="pill-btn primary">Next ➜</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <!-- Crayon Palette & Controls -->
-    <footer class="bottom-dock">
-      <div class="crayon-palette" role="radiogroup" aria-label="Crayon colors">
-        <button class="crayon-swatch active" data-color="#FF595E" aria-label="Red crayon" style="--swatch: #FF595E"></button>
-        <button class="crayon-swatch" data-color="#FF924C" aria-label="Orange crayon" style="--swatch: #FF924C"></button>
-        <button class="crayon-swatch" data-color="#FFCA3A" aria-label="Yellow crayon" style="--swatch: #FFCA3A"></button>
-        <button class="crayon-swatch" data-color="#52B788" aria-label="Green crayon" style="--swatch: #52B788"></button>
-        <button class="crayon-swatch" data-color="#1982C4" aria-label="Blue crayon" style="--swatch: #1982C4"></button>
-        <button class="crayon-swatch" data-color="#8338EC" aria-label="Purple crayon" style="--swatch: #8338EC"></button>
-        <button class="crayon-swatch rainbow" data-color="rainbow" aria-label="Rainbow crayon"></button>
-      </div>
-
-      <div class="dock-tools">
-        <button id="btn-clear" class="tool-btn clear-btn" aria-label="Clear drawing">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-            <polyline points="3 3 3 8 8 8"/>
-          </svg>
-          <span>Clear</span>
-        </button>
-
-        <button id="btn-say-again" class="tool-btn say-btn" aria-label="Say it again">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-          </svg>
-          <span>Say It!</span>
-        </button>
-      </div>
-    </footer>
-  </div>
-
-  <!-- Item Picker Modal -->
-  <div id="picker-modal" class="picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
-    <div class="picker-sheet">
-      <div class="picker-header">
-        <h2 id="picker-title">Pick a Shape or Letter</h2>
-        <button id="btn-picker-close" class="icon-btn" aria-label="Close picker">✕</button>
-      </div>
-      <div id="picker-grid" class="picker-grid"></div>
-    </div>
-  </div>
-
-  <!-- Parent Lock Modal (Set Password / Choose Lock Mode / Unlock) -->
-  <div id="lock-modal" class="picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lock-modal-title">
-    <div class="lock-sheet">
-      <div class="picker-header">
-        <h2 id="lock-modal-title">🔒 Parent Screen Lock</h2>
-        <button id="btn-lock-close" class="icon-btn" aria-label="Close lock dialog">✕</button>
-      </div>
-
-      <!-- Setup / Lock Options View -->
-      <div id="lock-setup-view" class="lock-view">
-        <p id="lock-setup-hint" class="lock-hint">Set a password to unlock the screen later.</p>
-        <input id="lock-password-input" class="lock-input" type="password" inputmode="text" autocomplete="off" placeholder="Enter password or PIN" />
-        <p id="lock-setup-error" class="lock-error hidden"></p>
-        <div class="lock-actions-col">
-          <button id="btn-lock-fullscreen" class="pill-btn primary">🔒 Lock Whole Screen</button>
-          <button id="btn-lock-kidmode" class="pill-btn secondary">🎨 Kid Mode (Trace Only)</button>
-        </div>
-        <button id="btn-change-password" class="link-btn hidden" type="button">Change saved password</button>
-      </div>
-
-      <!-- Unlock View -->
-      <div id="lock-unlock-view" class="lock-view hidden">
-        <p class="lock-hint">Enter your password to unlock.</p>
-        <input id="unlock-password-input" class="lock-input" type="password" inputmode="text" autocomplete="off" placeholder="Enter password" />
-        <p id="unlock-error" class="lock-error hidden">Incorrect password. Try again.</p>
-        <button id="btn-confirm-unlock" class="pill-btn primary">🔓 Unlock</button>
+        <div id="celebration-banner" class="banner hidden">★ Great Job! / ¡Muy Bien! ★</div>
       </div>
     </div>
-  </div>
 
-  <!-- Full Screen Lock Overlay -->
-  <div id="screen-lock-overlay" class="screen-lock-overlay hidden" role="dialog" aria-modal="true" aria-label="Screen locked">
-    <div class="screen-lock-card">
-      <div class="screen-lock-icon" aria-hidden="true">🔒</div>
-      <h2 class="screen-lock-title">Screen Locked</h2>
-      <p class="screen-lock-subtitle">Enter password to unlock Trace &amp; Say</p>
-      <input id="overlay-password-input" class="lock-input" type="password" inputmode="text" autocomplete="off" placeholder="Password" />
-      <p id="overlay-lock-error" class="lock-error hidden">Incorrect password. Try again.</p>
-      <button id="btn-overlay-unlock" class="pill-btn primary">🔓 Unlock Screen</button>
+    <div id="crayon-bar" class="crayon-bar"></div>
+
+    <div class="actions-row">
+      <button id="btn-prev" class="nav-btn">◀</button>
+      <button id="btn-erase" class="act-btn btn-erase">Erase</button>
+      <button id="btn-hint" class="act-btn btn-hint">Show Me</button>
+      <button id="btn-speak" class="act-btn btn-speak">🔊 Say It</button>
+      <button id="btn-next" class="nav-btn">▶</button>
     </div>
+
+    <div id="picker-strip" class="picker-strip"></div>
   </div>
 
-  <script src="./data.js?v=6"></script>
-  <script src="./audio.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script>
+    const pt = (x, y) => ({ x, y });
+
+    function line(x1, y1, x2, y2, steps = 12) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        pts.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
+      }
+      return pts;
+    }
+
+    function arc(cx, cy, rx, ry, startDeg, endDeg, steps = 28) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const rad = ((startDeg + (endDeg - startDeg) * t) * Math.PI) / 180;
+        pts.push({ x: cx + rx * Math.cos(rad), y: cy + ry * Math.sin(rad) });
+      }
+      return pts;
+    }
+
+    function quadBezier(p0, p1, p2, steps = 18) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        pts.push({
+          x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+          y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y,
+        });
+      }
+      return pts;
+    }
+
+    function cubicBezier(p0, p1, p2, p3, steps = 22) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        pts.push({
+          x: mt*mt*mt*p0.x + 3*mt*mt*t*p1.x + 3*mt*t*t*p2.x + t*t*t*p3.x,
+          y: mt*mt*mt*p0.y + 3*mt*mt*t*p1.y + 3*mt*t*t*p2.y + t*t*t*p3.y,
+        });
+      }
+      return pts;
+    }
+
+    function join(...segs) {
+      const out = [];
+      for (const seg of segs) {
+        for (const p of seg) {
+          const prev = out[out.length - 1];
+          if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 0.05) out.push(p);
+        }
+      }
+      return out;
+    }
+
+    function polygon(cx, cy, r, sides, startDeg = -90) {
+      const verts = [];
+      for (let i = 0; i <= sides; i++) {
+        const rad = ((startDeg + (360 / sides) * i) * Math.PI) / 180;
+        verts.push({ x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) });
+      }
+      const segs = [];
+      for (let i = 0; i < verts.length - 1; i++) {
+        segs.push(line(verts[i].x, verts[i].y, verts[i + 1].x, verts[i + 1].y, 12));
+      }
+      return join(...segs);
+    }
+
+    function star(cx, cy, outerR, innerR, count = 5) {
+      const verts = [];
+      const total = count * 2;
+      for (let i = 0; i <= total; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const rad = ((-90 + (360 / total) * i) * Math.PI) / 180;
+        verts.push({ x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) });
+      }
+      const segs = [];
+      for (let i = 0; i < verts.length - 1; i++) {
+        segs.push(line(verts[i].x, verts[i].y, verts[i + 1].x, verts[i + 1].y, 8));
+      }
+      return join(...segs);
+    }
+
+    function heart() {
+      const topDip = pt(50, 32);
+      const bottomTip = pt(50, 84);
+      return join(
+        cubicBezier(topDip, pt(34, 10), pt(8, 30), pt(22, 56), 20),
+        quadBezier(pt(22, 56), pt(34, 72), bottomTip, 16),
+        quadBezier(bottomTip, pt(66, 72), pt(78, 56), 16),
+        cubicBezier(pt(78, 56), pt(92, 30), pt(66, 10), topDip, 20)
+      );
+    }
+
+    function crescentMoon() {
+      const outer = arc(52, 50, 34, 34, -65, 245, 36);
+      const inner = arc(64, 46, 26, 28, 225, -48, 28);
+      return join(outer, inner, line(inner[inner.length - 1].x, inner[inner.length - 1].y, outer[0].x, outer[0].y, 4));
+    }
+
+    function toSvgPath(stroke) {
+      if (!stroke.length) return '';
+      return stroke.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ');
+    }
+
+    function resample(stroke, spacing = 8) {
+      if (stroke.length <= 1) return stroke.slice();
+      const res = [stroke[0]];
+      let acc = 0;
+      for (let i = 1; i < stroke.length; i++) {
+        let prev = stroke[i - 1];
+        const curr = stroke[i];
+        let segLen = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        while (acc + segLen >= spacing && segLen > 0.0001) {
+          const r = (spacing - acc) / segLen;
+          const next = { x: prev.x + (curr.x - prev.x) * r, y: prev.y + (curr.y - prev.y) * r };
+          res.push(next);
+          prev = next;
+          segLen = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+          acc = 0;
+        }
+        acc += segLen;
+      }
+      return res;
+    }
+
+    const ACCENTS = ['#EF4444', '#F97316', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'];
+    const upper = (l, i, strokes) => ({
+      id: `upper-${l}`, category: 'uppercase', symbol: l,
+      nameEn: `Capital ${l}`, speakEn: `Capital ${l}`,
+      nameEs: `${l} mayúscula`, speakEs: `${l} mayúscula`,
+      accent: ACCENTS[i % ACCENTS.length], strokes
+    });
+    const lower = (l, i, strokes) => ({
+      id: `lower-${l}`, category: 'lowercase', symbol: l,
+      nameEn: `Lowercase ${l}`, speakEn: `Lowercase ${l}`,
+      nameEs: `${l} minúscula`, speakEs: `${l} minúscula`,
+      accent: ACCENTS[(i + 3) % ACCENTS.length], strokes
+    });
+
+    const DATA = {
+      uppercase: [
+        upper('A', 0, [line(50,18,24,80), line(50,18,76,80), line(33,58,67,58)]),
+        upper('B', 1, [line(28,18,28,80), join(line(28,18,54,18,8), arc(54,33,18,15,-90,90,20), line(54,48,28,48,8)), join(line(28,48,56,48,8), arc(56,64,20,16,-90,90,20), line(56,80,28,80,8))]),
+        upper('C', 2, [arc(54,49,27,31,-48,-312,34)]),
+        upper('D', 3, [line(28,18,28,80), join(line(28,18,46,18,6), arc(46,49,28,31,-90,90,28), line(46,80,28,80,6))]),
+        upper('E', 4, [line(28,18,28,80), line(28,18,72,18), line(28,48,64,48), line(28,80,72,80)]),
+        upper('F', 5, [line(30,18,30,80), line(30,18,72,18), line(30,48,64,48)]),
+        upper('G', 6, [join(arc(52,49,28,31,-42,-350,34), line(79,54,52,54,10))]),
+        upper('H', 7, [line(28,18,28,80), line(72,18,72,80), line(28,48,72,48)]),
+        upper('I', 8, [line(34,18,66,18), line(50,18,50,80), line(34,80,66,80)]),
+        upper('J', 9, [line(34,18,70,18), join(line(58,18,58,62,12), arc(42,62,16,18,0,175,20))]),
+        upper('K', 10, [line(28,18,28,80), line(72,18,28,50), line(42,40,74,80)]),
+        upper('L', 11, [join(line(30,18,30,80,14), line(30,80,72,80,12))]),
+        upper('M', 12, [line(22,80,22,18), join(line(22,18,50,56,12), line(50,56,78,18,12)), line(78,18,78,80)]),
+        upper('N', 13, [line(26,80,26,18), line(26,18,74,80), line(74,80,74,18)]),
+        upper('O', 14, [arc(50,49,28,31,-90,270,40)]),
+        upper('P', 15, [line(30,18,30,80), join(line(30,18,54,18,8), arc(54,34,20,16,-90,90,22), line(54,50,30,50,8))]),
+        upper('Q', 16, [arc(50,48,27,30,-90,270,40), line(58,62,78,82)]),
+        upper('R', 17, [line(28,18,28,80), join(line(28,18,54,18,8), arc(54,34,20,16,-90,90,22), line(54,50,28,50,8)), line(48,50,74,80)]),
+        upper('S', 18, [join(arc(50,33,21,15,-35,-268,20), arc(50,64,22,16,-90,150,22))]),
+        upper('T', 19, [line(22,18,78,18), line(50,18,50,80)]),
+        upper('U', 20, [join(line(26,18,26,58,12), arc(50,58,24,22,180,0,22), line(74,58,74,18,12))]),
+        upper('V', 21, [join(line(24,18,50,80,14), line(50,80,76,18,14))]),
+        upper('W', 22, [join(line(16,18,32,80,12), line(32,80,50,42,10), line(50,42,68,80,10), line(68,80,84,18,12))]),
+        upper('X', 23, [line(26,18,74,80), line(74,18,26,80)]),
+        upper('Y', 24, [line(24,18,50,48), line(76,18,50,48), line(50,48,50,80)]),
+        upper('Z', 25, [join(line(24,18,76,18,12), line(76,18,24,80,16), line(24,80,76,80,12))]),
+      ],
+      lowercase: [
+        lower('a', 0, [arc(47,63,18,17,-20,-355,32), line(65,46,65,80)]),
+        lower('b', 1, [line(32,18,32,80), arc(50,63,18,17,-175,175,30)]),
+        lower('c', 2, [arc(52,63,18,17,-42,-318,28)]),
+        lower('d', 3, [arc(48,63,18,17,-15,-355,30), line(66,18,66,80)]),
+        lower('e', 4, [join(line(32,62,68,62,10), arc(50,63,18,17,-5,-318,30))]),
+        lower('f', 5, [join(arc(58,28,12,10,-25,-180,16), line(46,28,46,80,14)), line(34,46,62,46)]),
+        lower('g', 6, [arc(48,62,17,16,-20,-355,30), join(line(65,46,65,82,12), arc(49,82,16,12,0,155,18))]),
+        lower('h', 7, [line(32,18,32,80), join(arc(50,60,18,14,180,0,18), line(68,60,68,80,10))]),
+        lower('i', 8, [line(50,46,50,80), arc(50,32,2.5,2.5,0,360,10)]),
+        lower('j', 9, [join(line(56,46,56,82,12), arc(43,82,13,12,0,165,18)), arc(56,32,2.5,2.5,0,360,10)]),
+        lower('k', 10, [line(34,18,34,80), line(66,46,34,64), line(46,58,68,80)]),
+        lower('l', 11, [line(50,18,50,80)]),
+        lower('m', 12, [line(22,46,22,80), join(arc(36,58,14,12,180,0,16), line(50,58,50,80,10)), join(arc(64,58,14,12,180,0,16), line(78,58,78,80,10))]),
+        lower('n', 13, [line(32,46,32,80), join(arc(50,60,18,14,180,0,18), line(68,60,68,80,10))]),
+        lower('o', 14, [arc(50,63,19,17,-90,270,34)]),
+        lower('p', 15, [line(34,46,34,94), arc(51,63,17,17,-175,175,30)]),
+        lower('q', 16, [arc(49,63,17,17,-15,-355,30), line(66,46,66,94)]),
+        lower('r', 17, [line(38,46,38,80), arc(54,58,16,12,180,-35,16)]),
+        lower('s', 18, [join(arc(50,54,15,9,-35,-268,18), arc(50,71,16,9,-90,150,18))]),
+        lower('t', 19, [join(line(48,22,48,72,14), arc(58,72,10,8,180,40,14)), line(34,46,64,46)]),
+        lower('u', 20, [join(line(32,46,32,66,10), arc(50,66,18,14,180,0,18), line(68,46,68,80,12))]),
+        lower('v', 21, [join(line(30,46,50,80,12), line(50,80,70,46,12))]),
+        lower('w', 22, [join(line(20,46,34,80,10), line(34,80,50,56,8), line(50,56,66,80,8), line(66,80,80,46,10))]),
+        lower('x', 23, [line(32,46,68,80), line(68,46,32,80)]),
+        lower('y', 24, [line(32,46,50,78), line(68,46,40,94)]),
+        lower('z', 25, [join(line(32,46,68,46,10), line(68,46,32,80,14), line(32,80,68,80,10))]),
+      ],
+      shapes: [
+        { id:'shape-circle', category:'shapes', symbol:'●', nameEn:'Circle', speakEn:'Circle', nameEs:'Círculo', speakEs:'Círculo', accent:'#EF4444', strokes:[arc(50,50,34,34,-90,270,44)] },
+        { id:'shape-square', category:'shapes', symbol:'■', nameEn:'Square', speakEn:'Square', nameEs:'Cuadrado', speakEs:'Cuadrado', accent:'#3B82F6', strokes:[join(line(20,20,80,20,14),line(80,20,80,80,14),line(80,80,20,80,14),line(20,80,20,20,14))] },
+        { id:'shape-triangle', category:'shapes', symbol:'▲', nameEn:'Triangle', speakEn:'Triangle', nameEs:'Triángulo', speakEs:'Triángulo', accent:'#10B981', strokes:[join(line(50,16,84,80,16),line(84,80,16,80,16),line(16,80,50,16,16))] },
+        { id:'shape-rectangle', category:'shapes', symbol:'▬', nameEn:'Rectangle', speakEn:'Rectangle', nameEs:'Rectángulo', speakEs:'Rectángulo', accent:'#F97316', strokes:[join(line(14,28,86,28,16),line(86,28,86,72,12),line(86,72,14,72,16),line(14,72,14,28,12))] },
+        { id:'shape-star', category:'shapes', symbol:'★', nameEn:'Star', speakEn:'Star', nameEs:'Estrella', speakEs:'Estrella', accent:'#F59E0B', strokes:[star(50,52,36,15,5)] },
+        { id:'shape-heart', category:'shapes', symbol:'♥', nameEn:'Heart', speakEn:'Heart', nameEs:'Corazón', speakEs:'Corazón', accent:'#EC4899', strokes:[heart()] },
+        { id:'shape-oval', category:'shapes', symbol:'⬭', nameEn:'Oval', speakEn:'Oval', nameEs:'Óvalo', speakEs:'Óvalo', accent:'#8B5CF6', strokes:[arc(50,50,38,25,-90,270,44)] },
+        { id:'shape-diamond', category:'shapes', symbol:'◆', nameEn:'Diamond', speakEn:'Diamond', nameEs:'Rombo', speakEs:'Rombo', accent:'#06B6D4', strokes:[join(line(50,14,82,50,14),line(82,50,50,86,14),line(50,86,18,50,14),line(18,50,50,14,14))] },
+        { id:'shape-pentagon', category:'shapes', symbol:'⬟', nameEn:'Pentagon', speakEn:'Pentagon', nameEs:'Pentágono', speakEs:'Pentágono', accent:'#6366F1', strokes:[polygon(50,52,35,5,-90)] },
+        { id:'shape-hexagon', category:'shapes', symbol:'⬢', nameEn:'Hexagon', speakEn:'Hexagon', nameEs:'Hexágono', speakEs:'Hexágono', accent:'#14B8A6', strokes:[polygon(50,50,35,6,-90)] },
+        { id:'shape-moon', category:'shapes', symbol:'☾', nameEn:'Moon', speakEn:'Moon', nameEs:'Luna', speakEs:'Luna', accent:'#64748B', strokes:[crescentMoon()] },
+        { id:'shape-cross', category:'shapes', symbol:'✚', nameEn:'Cross', speakEn:'Cross', nameEs:'Cruz', speakEs:'Cruz', accent:'#EF4444', strokes:[join(line(40,16,60,16,8),line(60,16,60,40,8),line(60,40,84,40,8),line(84,40,84,60,8),line(84,60,60,60,8),line(60,60,60,84,8),line(60,84,40,84,8),line(40,84,40,60,8),line(40,60,16,60,8),line(16,60,16,40,8),line(16,40,40,40,8),line(40,40,40,16,8))] },
+      ]
+    };
+
+    const CRAYONS = ['#FF4757', '#FF9F1A', '#F59E0B', '#10B981', '#2563EB', '#8B5CF6', '#EC4899', 'RAINBOW'];
+    const RAINBOW = ['#FF4757', '#FF9F1A', '#F59E0B', '#10B981', '#2563EB', '#8B5CF6', '#EC4899'];
+    const EN_PRAISE = ['Great job!', 'Awesome!', 'Way to go!', 'You did it!'];
+    const ES_PRAISE = ['¡Muy bien!', '¡Excelente!', '¡Bravo!', '¡Lo lograste!'];
+
+    let category = 'uppercase';
+    let itemIndex = 0;
+    let langMode = 'both';
+    let selectedColor = CRAYONS[0];
+    let rainbowIdx = 0;
+    let drawnStrokes = [];
+    let isDrawing = false;
+    let isComplete = false;
+    let completedIds = {};
+    let checkpoints = [];
+    let hintTimer = null;
+    let speechToken = 0;
+
+    // Load persisted stars from Android SharedPreferences or localStorage
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.loadStars === 'function') {
+        completedIds = JSON.parse(window.AndroidBridge.loadStars() || '{}');
+      } else if (window.localStorage) {
+        completedIds = JSON.parse(localStorage.getItem('trace_stars') || '{}');
+      }
+    } catch (e) {
+      completedIds = {};
+    }
+
+    function persistStars() {
+      const str = JSON.stringify(completedIds);
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveStars === 'function') {
+          window.AndroidBridge.saveStars(str);
+        } else if (window.localStorage) {
+          localStorage.setItem('trace_stars', str);
+        }
+      } catch (e) {}
+    }
+
+    function vibrateCelebration() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.vibrateSuccess === 'function') {
+          window.AndroidBridge.vibrateSuccess();
+        } else if (navigator.vibrate) {
+          navigator.vibrate([45, 60, 75]);
+        }
+      } catch (e) {}
+    }
+
+    function speakSinglePhrase(text, lang) {
+      speechToken++;
+      if (window.AndroidBridge && typeof window.AndroidBridge.speakSingle === 'function') {
+        window.AndroidBridge.speakSingle(text, lang);
+        return;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang === 'en' ? 'en-US' : 'es-ES';
+        u.rate = 0.88;
+        u.pitch = 1.08;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function speakCurrentItem(item, celebrate) {
+      const token = ++speechToken;
+      const randEn = EN_PRAISE[Math.floor(Math.random() * EN_PRAISE.length)];
+      const randEs = ES_PRAISE[Math.floor(Math.random() * ES_PRAISE.length)];
+      const enText = celebrate ? `${randEn} ${item.speakEn}!` : item.speakEn;
+      const esText = celebrate ? `${randEs} ¡${item.speakEs}!` : item.speakEs;
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.speakBilingual === 'function') {
+        const invokeNative = () => {
+          if (token !== speechToken) return;
+          if (langMode === 'en') {
+            window.AndroidBridge.speakSingle(enText, 'en');
+          } else if (langMode === 'es') {
+            window.AndroidBridge.speakSingle(esText, 'es');
+          } else {
+            window.AndroidBridge.speakBilingual(enText, esText);
+          }
+        };
+        if (window.AndroidBridge.isNativeTtsReady && !window.AndroidBridge.isNativeTtsReady()) {
+          setTimeout(invokeNative, 550);
+        } else {
+          invokeNative();
+        }
+        return;
+      }
+
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      if (langMode === 'en') {
+        speakSinglePhrase(enText, 'en');
+      } else if (langMode === 'es') {
+        speakSinglePhrase(esText, 'es');
+      } else {
+        const u1 = new SpeechSynthesisUtterance(enText);
+        u1.lang = 'en-US';
+        u1.rate = 0.88;
+        u1.pitch = 1.08;
+        u1.onend = () => {
+          if (token !== speechToken) return;
+          setTimeout(() => {
+            if (token !== speechToken) return;
+            const u2 = new SpeechSynthesisUtterance(esText);
+            u2.lang = 'es-ES';
+            u2.rate = 0.88;
+            u2.pitch = 1.08;
+            window.speechSynthesis.speak(u2);
+          }, 260);
+        };
+        window.speechSynthesis.speak(u1);
+      }
+    }
+
+    const svgEl = document.getElementById('trace-svg');
+    const NS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs = {}) {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    }
+
+    function getCurrentItem() {
+      return DATA[category][itemIndex];
+    }
+
+    function updateStarCounter() {
+      document.getElementById('star-count').textContent = `★ ${Object.keys(completedIds).length} Stars`;
+    }
+
+    function buildCheckpoints(item) {
+      const cps = [];
+      for (const s of item.strokes) cps.push(...resample(s, 8));
+      return cps;
+    }
+
+    function evaluateProgress() {
+      const rSq = 11.5 * 11.5;
+      const mask = checkpoints.map(cp => {
+        for (const st of drawnStrokes) {
+          for (const p of st.points) {
+            const dx = p.x - cp.x, dy = p.y - cp.y;
+            if (dx * dx + dy * dy <= rSq) return true;
+          }
+        }
+        return false;
+      });
+      const hit = mask.filter(Boolean).length;
+      const ratio = checkpoints.length ? hit / checkpoints.length : 0;
+      return { ratio, mask, complete: ratio >= 0.78 };
+    }
+
+    function renderBoard() {
+      const item = getCurrentItem();
+      const prog = evaluateProgress();
+
+      document.getElementById('label-en').textContent = item.nameEn;
+      document.getElementById('label-es').textContent = item.nameEs;
+      const fill = document.getElementById('progress-fill');
+      fill.style.width = `${Math.min(100, Math.round(prog.ratio * 100))}%`;
+      fill.style.backgroundColor = prog.complete ? '#10B981' : item.accent;
+
+      const boardWrap = document.getElementById('board-wrap');
+      const banner = document.getElementById('celebration-banner');
+      if (prog.complete) {
+        boardWrap.classList.add('done');
+        if (!isComplete) {
+          isComplete = true;
+          completedIds[item.id] = true;
+          persistStars();
+          updateStarCounter();
+          vibrateCelebration();
+          banner.classList.remove('hidden');
+          renderPicker(false);
+          speakCurrentItem(item, true);
+        }
+      } else {
+        boardWrap.classList.remove('done');
+        banner.classList.add('hidden');
+      }
+
+      const gLayer = document.getElementById('guidelines-layer');
+      gLayer.innerHTML = '';
+      if (item.category !== 'shapes') {
+        gLayer.appendChild(el('line', { x1: 6, y1: 18, x2: 94, y2: 18, stroke: '#93C5FD', 'stroke-width': 0.55 }));
+        gLayer.appendChild(el('line', { x1: 6, y1: 46, x2: 94, y2: 46, stroke: '#FCA5A5', 'stroke-width': 0.55, 'stroke-dasharray': '2.2,2.2' }));
+        gLayer.appendChild(el('line', { x1: 6, y1: 80, x2: 94, y2: 80, stroke: '#93C5FD', 'stroke-width': 0.7 }));
+      }
+
+      const tLayer = document.getElementById('track-layer');
+      tLayer.innerHTML = '';
+      for (const s of item.strokes) {
+        const d = toSvgPath(s);
+        tLayer.appendChild(el('path', {
+          d, fill: 'none',
+          stroke: prog.complete ? '#D1FAE5' : '#E2E8F0',
+          'stroke-width': 10.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+        tLayer.appendChild(el('path', {
+          d, fill: 'none',
+          stroke: prog.complete ? '#10B981' : '#94A3B8',
+          'stroke-width': 0.9, 'stroke-dasharray': '2.2,2.2',
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+      }
+
+      const cpLayer = document.getElementById('checkpoints-layer');
+      cpLayer.innerHTML = '';
+      checkpoints.forEach((cp, idx) => {
+        const hit = prog.mask[idx];
+        cpLayer.appendChild(el('circle', {
+          cx: cp.x, cy: cp.y, r: hit ? 1.15 : 0.7,
+          fill: hit ? '#F59E0B' : '#CBD5E1', opacity: hit ? 0.95 : 0.5
+        }));
+      });
+
+      const uLayer = document.getElementById('user-strokes-layer');
+      uLayer.innerHTML = '';
+      for (const st of drawnStrokes) {
+        uLayer.appendChild(el('path', {
+          d: toSvgPath(st.points), fill: 'none',
+          stroke: st.color, 'stroke-width': 7.5,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.92
+        }));
+      }
+
+      const sLayer = document.getElementById('start-dots-layer');
+      sLayer.innerHTML = '';
+      item.strokes.forEach((st, idx) => {
+        if (!st.length) return;
+        const p = st[0];
+        sLayer.appendChild(el('circle', { cx: p.x, cy: p.y, r: 3.5, fill: '#10B981', stroke: '#FFFFFF', 'stroke-width': 0.7 }));
+        const t = el('text', { x: p.x, y: p.y + 1.25, fill: '#FFFFFF', 'font-size': 3.5, 'font-weight': 'bold', 'text-anchor': 'middle' });
+        t.textContent = String(idx + 1);
+        sLayer.appendChild(t);
+      });
+    }
+
+    function clearHint() {
+      if (hintTimer) { clearInterval(hintTimer); hintTimer = null; }
+      document.getElementById('hint-layer').innerHTML = '';
+    }
+
+    function playHint() {
+      clearHint();
+      const item = getCurrentItem();
+      const pts = [];
+      for (const s of item.strokes) pts.push(...resample(s, 2.5));
+      if (!pts.length) return;
+      let i = 0;
+      const hLayer = document.getElementById('hint-layer');
+      const drawDot = (p) => {
+        hLayer.innerHTML = '';
+        hLayer.appendChild(el('circle', { cx: p.x, cy: p.y, r: 5.5, fill: '#F59E0B', opacity: 0.35 }));
+        hLayer.appendChild(el('circle', { cx: p.x, cy: p.y, r: 3.1, fill: '#F59E0B', stroke: '#FFFFFF', 'stroke-width': 0.7 }));
+      };
+      drawDot(pts[0]);
+      hintTimer = setInterval(() => {
+        i++;
+        if (i >= pts.length) { clearHint(); return; }
+        drawDot(pts[i]);
+      }, 28);
+    }
+
+    function selectItem(idx, announce = true) {
+      itemIndex = idx;
+      drawnStrokes = [];
+      isComplete = false;
+      clearHint();
+      const item = getCurrentItem();
+      checkpoints = buildCheckpoints(item);
+      renderBoard();
+      renderPicker(true);
+      if (announce) speakCurrentItem(item, false);
+    }
+
+    function getSvgPoint(e) {
+      const rect = svgEl.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
+        y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
+      };
+    }
+
+    svgEl.addEventListener('pointerdown', (e) => {
+      try { svgEl.setPointerCapture(e.pointerId); } catch (_) {}
+      isDrawing = true;
+      const color = selectedColor === 'RAINBOW' ? RAINBOW[rainbowIdx++ % RAINBOW.length] : selectedColor;
+      drawnStrokes.push({ color, points: [getSvgPoint(e)] });
+      renderBoard();
+    });
+
+    svgEl.addEventListener('pointermove', (e) => {
+      if (!isDrawing || !drawnStrokes.length) return;
+      const p = getSvgPoint(e);
+      const st = drawnStrokes[drawnStrokes.length - 1];
+      const prev = st.points[st.points.length - 1];
+      if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) >= 1.0) {
+        st.points.push(p);
+        renderBoard();
+      }
+    });
+
+    const stopDraw = () => { isDrawing = false; };
+    svgEl.addEventListener('pointerup', stopDraw);
+    svgEl.addEventListener('pointercancel', stopDraw);
+
+    function renderTabs() {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === category);
+      });
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === langMode);
+      });
+    }
+
+    function renderCrayons() {
+      const bar = document.getElementById('crayon-bar');
+      bar.innerHTML = '';
+      CRAYONS.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'crayon-dot' + (selectedColor === c ? ' active' : '');
+        if (c === 'RAINBOW') {
+          b.style.background = 'conic-gradient(#FF4757,#FF9F1A,#F59E0B,#10B981,#2563EB,#8B5CF6,#FF4757)';
+        } else {
+          b.style.backgroundColor = c;
+        }
+        b.onclick = () => { selectedColor = c; renderCrayons(); };
+        bar.appendChild(b);
+      });
+    }
+
+    function renderPicker(scrollActiveIntoView) {
+      const strip = document.getElementById('picker-strip');
+      strip.innerHTML = '';
+      let activeEl = null;
+      DATA[category].forEach((item, idx) => {
+        const active = idx === itemIndex;
+        const done = Boolean(completedIds[item.id]);
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (active ? ' active' : '');
+        if (active) {
+          btn.style.backgroundColor = item.accent;
+          btn.style.borderColor = item.accent;
+          activeEl = btn;
+        }
+        btn.textContent = item.symbol;
+        if (done) {
+          const badge = document.createElement('span');
+          badge.className = 'chip-star';
+          badge.textContent = '★';
+          btn.appendChild(badge);
+        }
+        btn.onclick = () => selectItem(idx, true);
+        strip.appendChild(btn);
+      });
+      if (scrollActiveIntoView && activeEl && activeEl.scrollIntoView) {
+        activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.onclick = () => {
+        category = btn.dataset.cat;
+        renderTabs();
+        selectItem(0, true);
+      };
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.onclick = () => {
+        langMode = btn.dataset.lang;
+        renderTabs();
+        speakCurrentItem(getCurrentItem(), false);
+      };
+    });
+
+    document.getElementById('speak-en-card').onclick = () => speakSinglePhrase(getCurrentItem().speakEn, 'en');
+    document.getElementById('speak-es-card').onclick = () => speakSinglePhrase(getCurrentItem().speakEs, 'es');
+    document.getElementById('btn-erase').onclick = () => {
+      drawnStrokes = [];
+      isComplete = false;
+      renderBoard();
+    };
+    document.getElementById('btn-hint').onclick = playHint;
+    document.getElementById('btn-speak').onclick = () => speakCurrentItem(getCurrentItem(), false);
+    document.getElementById('btn-prev').onclick = () => {
+      const len = DATA[category].length;
+      selectItem((itemIndex - 1 + len) % len, true);
+    };
+    document.getElementById('btn-next').onclick = () => {
+      const len = DATA[category].length;
+      selectItem((itemIndex + 1) % len, true);
+    };
+
+    updateStarCounter();
+    renderTabs();
+    renderCrayons();
+    selectItem(0, true);
+  </script>
 </body>
 </html>
