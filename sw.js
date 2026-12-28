@@ -1,11 +1,7 @@
-const CACHE_NAME = 'trace-and-say-v6';
+const CACHE_NAME = 'trace-and-learn-bilingual-v7';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=4',
-  './data.js?v=4',
-  './audio.js?v=4',
-  './app.js?v=4',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -27,7 +23,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first so updates appear immediately when online, with offline cache fallback
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
